@@ -6,21 +6,19 @@
 
 - **格式覆盖**：文字处理（`doc` `docx` `odt` `rtf`）、演示（`ppt` `pptx` `odp`）、
   表格（`xlsx` `ods` `csv`）、`pdf`、`epub`。`xls` `docm` `ppsx` 这类别名自动归一。
-- **三种输入**：本地文件上传（multipart/form-data）、远程 URL、目录批量（可递归）。
-  一次可混着给多个输入。
+- **三种输入**：本地文件、远程 URL、目录批量（可递归）。一次可混着给多个输入。
 - **零外部依赖**：纯 Python 3 标准库，无需 `pip install` 任何第三方包。
 - **跨平台与编码防护**：针对 Windows 控制台默认 GBK 进行了标准流 UTF-8 重置，杜绝中文乱码。
 - **输出分离**：正文走 stdout（或 `-o` 落盘），统计与诊断走 stderr，可直接管道取用。
-- **快**：纯 CPU 解析，不联网不加载模型。小文件约 51ms，1.8M / 5 万行 CSV 约 292ms。
+- **快**：小文件约 51ms，1.8M / 5 万行 CSV 约 292ms。
 
 ## 不做 OCR
 
 按有没有文字层分工：正常导出的 docx / pptx / xlsx / pdf / epub 走这里；
-**扫描件、拍照文档、纯图片 PDF、图片本身走 PaddleOCR**（`/webhook/paddleocr`）。
+**扫描件、拍照文档、纯图片 PDF、图片本身走 PaddleOCR**。
 
-后者在这里会以 `stage: unsupported`（HTTP 415）或 `stage: garbled` 退出，
-脚本会直接提示改走 PaddleOCR。另外 HTTP 200 也可能是空产物 —— anydoc 对残缺文档
-「尽量恢复」，转不出内容照样成功退出，所以要看 `empty` 字段。
+后者在这里会以 `stage: unsupported` 或 `stage: garbled` 退出，脚本会直接提示改走 PaddleOCR。
+另外转换成功也可能是空产物（残缺文档转不出内容照样成功退出），所以要看 `empty` 字段。
 
 ## 目录结构
 
@@ -55,7 +53,7 @@ python scripts/anydoc.py https://example.com/paper.pdf -o paper.md
 # 5. 大文件封顶 5 万字，免得爆模型上下文
 python scripts/anydoc.py big.csv --max-chars 50000
 
-# 6. 只要落盘路径和字数，不要正文
+# 6. 只要字数统计，不要正文
 python scripts/anydoc.py huge.pdf --no-content
 ```
 
@@ -77,40 +75,24 @@ DOUDOU_DOC_KEY=<uuid>
 python scripts/anydoc.py report.docx --key <uuid> -o report.md
 ```
 
-### 鉴权（用户标识）
+### 用户标识
 
-`DOUDOU_DOC_KEY` 是调用方的用户标识（uuid）。脚本把它放在 `X-Uuid` 请求头里发出去，
-后端工作流拿它去问 `[Tool] 用户鉴权 (User Auth)` 子工作流，后者再查豆豆平台的
-`/ai/n8n/check`。原先的 `Authorization: Bearer <token>` 契约已停用。
+`DOUDOU_DOC_KEY` 是调用方的用户标识（uuid），从 https://ai.undsky.com/ai/agent
+登录后点头像 → 个人信息获取。**它是必填的**，不带或填错都会被拒（`stage: auth`）。
 
-**这个标识当前是必填的** —— 后端鉴权子工作流里的 `[测试] 始终返回成功` 节点是关着的：
-
-| 请求形态 | 响应 |
-|---|---|
-| 不带任何标识 | HTTP 400 `stage: auth`「缺少 uuid / key 参数」 |
-| 带无效 uuid | HTTP 401 `stage: auth`「用户不存在，无权访问」 |
-| 带有效 uuid | 过鉴权，进转换流程 |
-
-值填纯 uuid，脚本会自动剥掉 `Bearer ` 前缀（n8n 凭据导出的值自带那个前缀）。
-被拒时报错里会带上本次用的标识（已打码）和它的来源，便于判断是取错了值还是这个 uuid 无权限。
+值填纯 uuid，脚本会自动剥掉 `Bearer ` 前缀。被拒时报错里会带上本次用的标识（已打码）
+和它的来源，便于判断是取错了值还是这个 uuid 无权限。
 
 ### 服务地址
 
-`http://localhost:5678` 和 `https://n8n.undsky.com` 是**两台不同的 n8n 实例**，
-不是同一台的内外网地址 —— 本地建好的 webhook 打到公网那台会回 404 not registered。
-所以默认值写死 localhost，别想当然换成公网域名。
+默认 `http://localhost:5678`，一般不用改。换地址用 `--base` 或 `.env` 的 `DOUDOU_DOC_URL`。
 
-## 后端接口
+## 使用限制
 
-对接 `POST /webhook/document-markdown`（工作流「文档转换 API (anydoc)」），
-实际转换由子工作流「[Tool] 文档转 Markdown (anydoc)」完成，**它必须保持激活**。
+**上传上限 100MB**，超过改用 URL 形态。超限时不会立刻报错而是干等到超时，
+所以传大文件前先自己看一眼大小。
 
-转出的 `.md` 一律保留在容器 `/data/documents/`（宿主 `./docker/data/documents/`），
-响应里的 `markdown_path` / `host_path` 指向它。临时上传的源文件会自动清理。
-
-**上传上限当前配置 100MB**，超过改用 URL 形态。超限时后端不回 413 而是干等到超时，
-日志里也不留痕，所以传大文件前先自己看一眼大小。真要抬上限得同步调大
-`N8N_PAYLOAD_SIZE_MAX`（单位 MB）和 nginx 的 `client_max_body_size`。
+`chars` 是全文长度，不是返回内容的长度 —— `--max-chars` 截断时两者不一致。
 
 ## 测试
 
@@ -118,6 +100,5 @@ python scripts/anydoc.py report.docx --key <uuid> -o report.md
 python scripts/test_anydoc.py -v
 ```
 
-24 项单元测试，覆盖鉴权头构造、`Bearer` 前缀剥离、`.env` 解析、format 白名单
-（与后端「校验参数」节点保持一致）、目录扫描与输入展开、产物命名。
-不联网，不需要后端在跑。
+24 项单元测试，覆盖用户标识规整（`Bearer` 前缀剥离）、`.env` 解析、format 白名单、
+URL 识别、目录扫描与输入展开、产物命名。不联网，本地直接跑。

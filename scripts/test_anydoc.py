@@ -156,6 +156,33 @@ class TestEnvParsing(unittest.TestCase):
             self.assertEqual(got["DOUDOU_DOC_KEY"], "abc-123")
             self.assertNotIn("EMPTY", got)
 
+    def test_find_env_file_priority(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            parent = root / "workspace"
+            skill = parent / "doudou-doc-skill"
+            skill.mkdir(parents=True)
+
+            orig_skill_dir = anydoc.SKILL_DIR
+            try:
+                anydoc.SKILL_DIR = skill
+
+                # 1. 均不存在时，返回技能目录下的 .env
+                self.assertEqual(anydoc.find_env_file(), skill / ".env")
+
+                # 2. 只有上一级存在时，返回上一级
+                parent_env = parent / ".env"
+                parent_env.write_text("DOUDOU_DOC_KEY=from_parent\n", encoding="utf-8")
+                self.assertEqual(anydoc.find_env_file(), parent_env)
+
+                # 3. 技能目录和上一级均存在时，优先返回技能目录
+                skill_env = skill / ".env"
+                skill_env.write_text("DOUDOU_DOC_KEY=from_skill\n", encoding="utf-8")
+                self.assertEqual(anydoc.find_env_file(), skill_env)
+            finally:
+                anydoc.SKILL_DIR = orig_skill_dir
+
 
 if __name__ == "__main__":
     unittest.main()
+

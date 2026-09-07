@@ -42,8 +42,20 @@ ENDPOINT = "/webhook/document-markdown"
 
 # 技能目录（scripts/ 的上一级）
 SKILL_DIR = Path(__file__).resolve().parent.parent
-# 唯一的配置文件。不向上查找项目根，配置就放技能目录里
-ENV_FILE = SKILL_DIR / ".env"
+
+
+def find_env_file() -> Path:
+    """查找 .env 配置文件：默认查找技能目录（scripts/ 的上一级），如果没有，那么查找再上一级。"""
+    candidate = SKILL_DIR / ".env"
+    if candidate.is_file():
+        return candidate
+    parent_candidate = SKILL_DIR.parent / ".env"
+    if parent_candidate.is_file():
+        return parent_candidate
+    return candidate
+
+
+ENV_FILE = find_env_file()
 
 DEFAULT_TIMEOUT = 600
 
@@ -102,21 +114,21 @@ def normalize_key(raw) -> str:
 
 
 def resolve_config():
-    """按 真实环境变量 -> 技能目录 .env -> 兜底默认值 的顺序取配置。
+    """按 真实环境变量 -> .env -> 兜底默认值 的顺序取配置。
 
-    只读技能目录下那一个 .env，不向上找项目根 —— 配置固定放在技能自己身边，
-    换工作目录跑不会读到别的文件。
+    .env 查找逻辑：默认查找技能目录（scripts/ 的上一级），如果没有，那么查找再上一级。
 
     返回 (base_url, url_origin, key, key_origin)。
     """
-    env_map = _parse_env_file(ENV_FILE) if ENV_FILE.is_file() else {}
+    env_file = find_env_file()
+    env_map = _parse_env_file(env_file) if env_file.is_file() else {}
 
     # 1. 服务地址
     v = os.environ.get(ENV_URL_KEY) or os.environ.get(ENV_URL_KEY.lower())
     if v and v.strip():
         base_url, url_origin = v.strip(), f"${ENV_URL_KEY}"
     elif env_map.get(ENV_URL_KEY):
-        base_url, url_origin = env_map[ENV_URL_KEY], str(ENV_FILE)
+        base_url, url_origin = env_map[ENV_URL_KEY], str(env_file)
     else:
         base_url, url_origin = FALLBACK_BASE, "内置默认值"
 
@@ -125,7 +137,7 @@ def resolve_config():
     if normalize_key(v):
         key, key_origin = normalize_key(v), f"${ENV_KEY_KEY}"
     elif normalize_key(env_map.get(ENV_KEY_KEY)):
-        key, key_origin = normalize_key(env_map[ENV_KEY_KEY]), f"{ENV_FILE} 的 {ENV_KEY_KEY}"
+        key, key_origin = normalize_key(env_map[ENV_KEY_KEY]), f"{env_file} 的 {ENV_KEY_KEY}"
     else:
         key, key_origin = None, ""
 

@@ -45,13 +45,16 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 
 
 def find_env_file() -> Path:
-    """查找 .env 配置文件：默认查找技能目录（scripts/ 的上一级），如果没有，那么查找再上一级。"""
+    """查找 .env 配置文件：默认查找技能目录（scripts/ 的上一级），如果没有，依次向上查找（最多向上找 3 级）。"""
     candidate = SKILL_DIR / ".env"
     if candidate.is_file():
         return candidate
-    parent_candidate = SKILL_DIR.parent / ".env"
-    if parent_candidate.is_file():
-        return parent_candidate
+    current = SKILL_DIR
+    for _ in range(3):
+        current = current.parent
+        parent_candidate = current / ".env"
+        if parent_candidate.is_file():
+            return parent_candidate
     return candidate
 
 
@@ -116,7 +119,7 @@ def normalize_key(raw) -> str:
 def resolve_config():
     """按 真实环境变量 -> .env -> 兜底默认值 的顺序取配置。
 
-    .env 查找逻辑：默认查找技能目录（scripts/ 的上一级），如果没有，那么查找再上一级。
+    .env 查找逻辑：默认查找技能目录（scripts/ 的上一级），如果没有，依次向上查找（最多向上找 3 级）。
 
     返回 (base_url, url_origin, key, key_origin)。
     """

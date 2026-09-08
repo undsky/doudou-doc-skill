@@ -159,8 +159,10 @@ class TestEnvParsing(unittest.TestCase):
     def test_find_env_file_priority(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            parent = root / "workspace"
-            skill = parent / "doudou-doc-skill"
+            workspace = root / "workspace"
+            agents = workspace / ".agents"
+            skills = agents / "skills"
+            skill = skills / "doudou-doc-skill"
             skill.mkdir(parents=True)
 
             orig_skill_dir = anydoc.SKILL_DIR
@@ -170,12 +172,22 @@ class TestEnvParsing(unittest.TestCase):
                 # 1. 均不存在时，返回技能目录下的 .env
                 self.assertEqual(anydoc.find_env_file(), skill / ".env")
 
-                # 2. 只有上一级存在时，返回上一级
-                parent_env = parent / ".env"
-                parent_env.write_text("DOUDOU_DOC_KEY=from_parent\n", encoding="utf-8")
-                self.assertEqual(anydoc.find_env_file(), parent_env)
+                # 2. 只有向上第 3 级（workspace）存在时，返回 workspace 的 .env
+                workspace_env = workspace / ".env"
+                workspace_env.write_text("DOUDOU_DOC_KEY=from_workspace\n", encoding="utf-8")
+                self.assertEqual(anydoc.find_env_file(), workspace_env)
 
-                # 3. 技能目录和上一级均存在时，优先返回技能目录
+                # 3. 向上第 2 级（.agents）存在时，优先于第 3 级
+                agents_env = agents / ".env"
+                agents_env.write_text("DOUDOU_DOC_KEY=from_agents\n", encoding="utf-8")
+                self.assertEqual(anydoc.find_env_file(), agents_env)
+
+                # 4. 向上第 1 级（skills）存在时，优先于第 2 级
+                skills_env = skills / ".env"
+                skills_env.write_text("DOUDOU_DOC_KEY=from_skills\n", encoding="utf-8")
+                self.assertEqual(anydoc.find_env_file(), skills_env)
+
+                # 5. 技能目录本身存在时，最高优先级
                 skill_env = skill / ".env"
                 skill_env.write_text("DOUDOU_DOC_KEY=from_skill\n", encoding="utf-8")
                 self.assertEqual(anydoc.find_env_file(), skill_env)

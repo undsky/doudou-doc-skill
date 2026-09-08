@@ -68,7 +68,7 @@ python3 scripts/anydoc.py <文件/目录/URL> [参数...]
 | `--format` / `-f` | 留空（默认） / `csv` / `docx` … | **留空最好**，见下方「format 别乱填」 |
 | `-r` / `--recursive` | 标志位 | 目录输入时递归子目录。默认只扫一层 |
 | `--json` | 标志位 | 打印原始完整响应（含 `chars`、`truncated`、`empty` 等全部字段） |
-| `--key` / `--uuid` | uuid 字符串 | • 一般不用传：读 `.env` 的 `DOUDOU_DOC_KEY` 或同名环境变量<br>• 只在用户明确给了 uuid、或报错提示缺标识时显式传 |
+| `--key` / `--uuid` | uuid 字符串 | • 一般不用传：读 `.env` 的 `DOUDOU_API_KEY` 或同名环境变量<br>• 只在用户明确给了 uuid、或报错提示缺标识时显式传 |
 | `--base` | `http://localhost:5678` | 服务地址，见下方「前置配置」 |
 | `--timeout` | `600`（默认） | 客户端超时秒数。转换本身很快，超时通常是大文件上传慢或远程 URL 下不动 |
 
@@ -110,11 +110,11 @@ python3 scripts/anydoc.py <文件/目录/URL> [参数...]
 
 | 配置项 | `.env` 键名 | 命令行 | 必需性 |
 |---|---|---|---|
-| 服务地址 | `DOUDOU_DOC_URL` | `--base` | 有兜底默认值 `http://localhost:5678` |
-| 用户标识 | `DOUDOU_DOC_KEY` | `--key` / `--uuid` | **必填**，不带会被拒 |
+| 服务地址 | `DOUDOU_API_URL` | `--base` | 有兜底默认值 `http://localhost:5678` |
+| 用户标识 | `DOUDOU_API_KEY` | `--key` / `--uuid` | **必填**，不带会被拒 |
 
 > [!IMPORTANT]
-> 把 uuid 填进技能目录的 `.env`（`DOUDOU_DOC_KEY=<uuid>`），或本次用 `--key <uuid>` 传。
+> 把 uuid 填进技能目录的 `.env`（`DOUDOU_API_KEY=<uuid>`），或本次用 `--key <uuid>` 传。
 > 值填纯 uuid，脚本会自动剥掉 `Bearer ` 前缀。
 
 ---
@@ -159,7 +159,7 @@ python3 scripts/anydoc.py resources/data/报告.docx --json
 
 - **耗时预期**：小文件约 51ms，1.8M / 5 万行 CSV 约 292ms。
   真等很久的话瓶颈在上传或远程下载，不在转换。
-- **上传上限 100MB**，超过改用 URL 形态。超限时不会立刻报错而是**干等到超时**
+- **上传上限 50MB**（n8n 入口 `N8N_PAYLOAD_SIZE_MAX` / nginx `client_max_body_size`），超过改用 URL 形态。超限时不会立刻报错而是**干等到超时**
   —— 所以传大文件前自己先看一眼大小。
 - **`chars` 是全文长度，不是返回内容的长度**。`--max-chars` 截断时两者不一致，
   拿 `chars` 当 `len(markdown)` 用会算错。脚本在截断时会显式说明这点。
@@ -173,6 +173,6 @@ python3 scripts/anydoc.py resources/data/报告.docx --json
   - `garbled`：转出来大半是替换字符（常见于无 ToUnicode 映射表的 CJK PDF）→ **转 PaddleOCR**。
   - `convert`：文件启不动（损坏 / 加密）。
   - 其他 stage：服务端问题，把 `detail` 原样交给维护者。
-  - `连不上 API`：检查服务地址（`.env` 的 `DOUDOU_DOC_URL` 或 `--base`）。
+  - `连不上 API`：检查服务地址（`.env` 的 `DOUDOU_API_URL` 或 `--base`）。
 - **批量时退出码**：有任何一个失败就退 1，stderr 末尾给出「共 N 个，失败 M 个」。
   成功的那些已经落盘了，不用重跑整批。

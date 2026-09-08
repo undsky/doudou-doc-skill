@@ -33,9 +33,9 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 # 环境变量键名
-ENV_URL_KEY = "DOUDOU_DOC_URL"
+ENV_URL_KEY = "DOUDOU_API_URL"
 # 用户标识（uuid），走 X-Uuid 请求头
-ENV_KEY_KEY = "DOUDOU_DOC_KEY"
+ENV_KEY_KEY = "DOUDOU_API_KEY"
 
 FALLBACK_BASE = "http://localhost:5678"
 ENDPOINT = "/webhook/document-markdown"
@@ -61,6 +61,10 @@ def find_env_file() -> Path:
 ENV_FILE = find_env_file()
 
 DEFAULT_TIMEOUT = 600
+
+# 上限 50MB，和 N8N_PAYLOAD_SIZE_MAX / nginx client_max_body_size 对齐。
+# 超了不会回 413 —— 请求直接没响应，客户端只能干等到超时，所以发出前先自己拦。
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
 # 后端 format 白名单（校验参数节点里的 FORMATS + ALIASES）。
 # 本地先拦一道，省下一趟白跑的请求。
@@ -132,6 +136,8 @@ def resolve_config():
         base_url, url_origin = v.strip(), f"${ENV_URL_KEY}"
     elif env_map.get(ENV_URL_KEY):
         base_url, url_origin = env_map[ENV_URL_KEY], str(env_file)
+    elif env_map.get(ENV_URL_KEY.lower()):
+        base_url, url_origin = env_map[ENV_URL_KEY.lower()], str(env_file)
     else:
         base_url, url_origin = FALLBACK_BASE, "内置默认值"
 
@@ -141,6 +147,8 @@ def resolve_config():
         key, key_origin = normalize_key(v), f"${ENV_KEY_KEY}"
     elif normalize_key(env_map.get(ENV_KEY_KEY)):
         key, key_origin = normalize_key(env_map[ENV_KEY_KEY]), f"{env_file} 的 {ENV_KEY_KEY}"
+    elif normalize_key(env_map.get(ENV_KEY_KEY.lower())):
+        key, key_origin = normalize_key(env_map[ENV_KEY_KEY.lower()]), f"{env_file} 的 {ENV_KEY_KEY.lower()}"
     else:
         key, key_origin = None, ""
 
@@ -216,6 +224,12 @@ def call_api(base_url: str, source: str, fields: dict, key: str = None,
         p = Path(source)
         if not p.is_file():
             die(f"找不到本地文件：{source}")
+        size = p.stat().st_size
+        if size > MAX_UPLOAD_BYTES:
+            die(f"文件 {size / 1048576:.1f}MB 超过 50MB 上限。\n"
+                "超限的请求不会回错误码，只会挂着不响应。改用 URL 形态，或先拆页。")
+        if size == 0:
+            die(f"文件是空的（0 字节）：{source}")
         body, ctype = build_multipart(p, fields)
         headers["Content-Type"] = ctype
 
@@ -395,8 +409,8 @@ def build_parser() -> argparse.ArgumentParser:
   anydoc.py "https://api.example.com/export?id=1" --format csv
 
 配置（.env 或环境变量）：
-  DOUDOU_DOC_URL=http://localhost:5678       # 服务地址
-  DOUDOU_DOC_KEY=<uuid>                      # 用户标识，走 X-Uuid 请求头
+  DOUDOU_API_URL=http://localhost:5678       # 服务地址
+  DOUDOU_API_KEY=<uuid>                      # 用户标识，走 X-Uuid 请求头
 """
     )
     parser.add_argument("source", nargs="+",

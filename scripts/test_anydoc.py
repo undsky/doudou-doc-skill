@@ -39,8 +39,8 @@ class TestAuthKey(unittest.TestCase):
         self.assertEqual(anydoc.build_auth_headers(None), {})
 
     def test_env_key_names(self):
-        self.assertEqual(anydoc.ENV_KEY_KEY, "DOUDOU_DOC_KEY")
-        self.assertEqual(anydoc.ENV_URL_KEY, "DOUDOU_DOC_URL")
+        self.assertEqual(anydoc.ENV_KEY_KEY, "DOUDOU_API_KEY")
+        self.assertEqual(anydoc.ENV_URL_KEY, "DOUDOU_API_URL")
 
     def test_endpoint(self):
         self.assertEqual(anydoc.ENDPOINT, "/webhook/document-markdown")
@@ -104,6 +104,11 @@ class TestFormatWhitelist(unittest.TestCase):
         # 这两个 stage 该转去 OCR，不是重试能解决的
         self.assertEqual(anydoc.OCR_STAGES, {"unsupported", "garbled"})
 
+    def test_upload_limit_matches_ingress(self):
+        # 入口是 N8N_PAYLOAD_SIZE_MAX=50 + nginx client_max_body_size 50m。
+        # 写大了预检就形同虚设：超限请求不回 413，只会挂着不响应。
+        self.assertEqual(anydoc.MAX_UPLOAD_BYTES, 50 * 1024 * 1024)
+
 
 class TestScanAndExpand(unittest.TestCase):
 
@@ -147,13 +152,13 @@ class TestEnvParsing(unittest.TestCase):
             f = Path(td) / ".env"
             f.write_text(
                 "# 注释\n"
-                "DOUDOU_DOC_URL=http://localhost:5678\n"
-                'export DOUDOU_DOC_KEY="abc-123"  # 行内注释\n'
+                "DOUDOU_API_URL=http://localhost:5678\n"
+                'export DOUDOU_API_KEY="abc-123"  # 行内注释\n'
                 "EMPTY=\n",
                 encoding="utf-8")
             got = anydoc._parse_env_file(f)
-            self.assertEqual(got["DOUDOU_DOC_URL"], "http://localhost:5678")
-            self.assertEqual(got["DOUDOU_DOC_KEY"], "abc-123")
+            self.assertEqual(got["DOUDOU_API_URL"], "http://localhost:5678")
+            self.assertEqual(got["DOUDOU_API_KEY"], "abc-123")
             self.assertNotIn("EMPTY", got)
 
     def test_find_env_file_priority(self):
@@ -174,22 +179,22 @@ class TestEnvParsing(unittest.TestCase):
 
                 # 2. 只有向上第 3 级（workspace）存在时，返回 workspace 的 .env
                 workspace_env = workspace / ".env"
-                workspace_env.write_text("DOUDOU_DOC_KEY=from_workspace\n", encoding="utf-8")
+                workspace_env.write_text("DOUDOU_API_KEY=from_workspace\n", encoding="utf-8")
                 self.assertEqual(anydoc.find_env_file(), workspace_env)
 
                 # 3. 向上第 2 级（.agents）存在时，优先于第 3 级
                 agents_env = agents / ".env"
-                agents_env.write_text("DOUDOU_DOC_KEY=from_agents\n", encoding="utf-8")
+                agents_env.write_text("DOUDOU_API_KEY=from_agents\n", encoding="utf-8")
                 self.assertEqual(anydoc.find_env_file(), agents_env)
 
                 # 4. 向上第 1 级（skills）存在时，优先于第 2 级
                 skills_env = skills / ".env"
-                skills_env.write_text("DOUDOU_DOC_KEY=from_skills\n", encoding="utf-8")
+                skills_env.write_text("DOUDOU_API_KEY=from_skills\n", encoding="utf-8")
                 self.assertEqual(anydoc.find_env_file(), skills_env)
 
                 # 5. 技能目录本身存在时，最高优先级
                 skill_env = skill / ".env"
-                skill_env.write_text("DOUDOU_DOC_KEY=from_skill\n", encoding="utf-8")
+                skill_env.write_text("DOUDOU_API_KEY=from_skill\n", encoding="utf-8")
                 self.assertEqual(anydoc.find_env_file(), skill_env)
             finally:
                 anydoc.SKILL_DIR = orig_skill_dir

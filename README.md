@@ -63,8 +63,8 @@ python scripts/anydoc.py huge.pdf --no-content
 `.env` 不进版本库，新克隆的仓库里没有，照 `.env.example` 新建：
 
 ```ini
-DOUDOU_DOC_URL=http://localhost:5678
-DOUDOU_DOC_KEY=<uuid>
+DOUDOU_API_URL=http://localhost:5678
+DOUDOU_API_KEY=<uuid>
 ```
 
 优先级：命令行 `--base` / `--key` > 环境变量 > 技能目录的 `.env`。
@@ -77,7 +77,7 @@ python scripts/anydoc.py report.docx --key <uuid> -o report.md
 
 ### 用户标识
 
-`DOUDOU_DOC_KEY` 是调用方的用户标识（uuid），从 https://ai.undsky.com/ai/agent
+`DOUDOU_API_KEY` 是调用方的用户标识（uuid），从 https://ai.undsky.com/ai/agent
 登录后点头像 → 个人信息获取。**它是必填的**，不带或填错都会被拒（`stage: auth`）。
 
 值填纯 uuid，脚本会自动剥掉 `Bearer ` 前缀。被拒时报错里会带上本次用的标识（已打码）
@@ -85,11 +85,11 @@ python scripts/anydoc.py report.docx --key <uuid> -o report.md
 
 ### 服务地址
 
-默认 `http://localhost:5678`，一般不用改。换地址用 `--base` 或 `.env` 的 `DOUDOU_DOC_URL`。
+默认 `http://localhost:5678`，一般不用改。换地址用 `--base` 或 `.env` 的 `DOUDOU_API_URL`。
 
 ## 使用限制
 
-**上传上限 100MB**，超过改用 URL 形态。超限时不会立刻报错而是干等到超时，
+**上传上限 50MB**（n8n 入口 `N8N_PAYLOAD_SIZE_MAX` / nginx `client_max_body_size`），超过改用 URL 形态。超限时不会立刻报错而是干等到超时，
 所以传大文件前先自己看一眼大小。
 
 `chars` 是全文长度，不是返回内容的长度 —— `--max-chars` 截断时两者不一致。

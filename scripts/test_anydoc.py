@@ -200,6 +200,47 @@ class TestEnvParsing(unittest.TestCase):
                 anydoc.SKILL_DIR = orig_skill_dir
 
 
+class TestConvertOneValidation(unittest.TestCase):
+    """测试 convert_one 的本地输入校验，确保不合法的文件不会直接 die 退出进程导致批处理中断。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+        self.args = anydoc.build_parser().parse_args(["dummy.docx"])
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_file_not_found(self):
+        missing = str(self.d / "non_existent.docx")
+        res = anydoc.convert_one(missing, self.args, "http://localhost:5678", "key", "", "")
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["stage"], "validate")
+        self.assertIn("找不到本地文件", res["error"])
+
+    def test_empty_file(self):
+        empty = self.d / "empty.docx"
+        empty.write_bytes(b"")
+        res = anydoc.convert_one(str(empty), self.args, "http://localhost:5678", "key", "", "")
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["stage"], "validate")
+        self.assertIn("空的", res["error"])
+
+    def test_oversize_file(self):
+        orig_max = anydoc.MAX_UPLOAD_BYTES
+        try:
+            anydoc.MAX_UPLOAD_BYTES = 10
+            big = self.d / "big.docx"
+            big.write_bytes(b"0123456789extra")
+            res = anydoc.convert_one(str(big), self.args, "http://localhost:5678", "key", "", "")
+            self.assertFalse(res["ok"])
+            self.assertEqual(res["stage"], "validate")
+            self.assertIn("超过", res["error"])
+        finally:
+            anydoc.MAX_UPLOAD_BYTES = orig_max
+
+
 if __name__ == "__main__":
     unittest.main()
+
 

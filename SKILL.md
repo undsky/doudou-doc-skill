@@ -105,16 +105,16 @@ python3 scripts/anydoc.py <文件/目录/URL> [参数...]
 
 ## 前置配置：服务地址与用户标识
 
-两项都按 命令行 > 环境变量 > **技能目录的 `.env`** 取值 ——
-只读技能目录那一个，不向上找项目根（和上面找文档文件的规则不同，别混）。
+两项都按 命令行 > 环境变量 > **`.env` 配置文件** 取值 ——
+默认查找技能目录（`scripts/` 的上一级），如果没有，依次向上查找（最多向上找 3 级，支持 `.agents` 或工作区根目录的配置）。
 
 | 配置项 | `.env` 键名 | 命令行 | 必需性 |
 |---|---|---|---|
-| 服务地址 | `DOUDOU_API_URL` | `--base` | 有兜底默认值 `http://localhost:5678` |
+| 服务地址 | `DOUDOU_API_URL` | `--base` | 有兜底默认值 `http://localhost:5678`（公网/线上可配置为 `https://n8n.undsky.com`） |
 | 用户标识 | `DOUDOU_API_KEY` | `--key` / `--uuid` | **必填**，不带会被拒 |
 
 > [!IMPORTANT]
-> 把 uuid 填进技能目录的 `.env`（`DOUDOU_API_KEY=<uuid>`），或本次用 `--key <uuid>` 传。
+> 把 uuid 填进 `.env`（`DOUDOU_API_KEY=<uuid>`），或本次用 `--key <uuid>` 传。
 > 值填纯 uuid，脚本会自动剥掉 `Bearer ` 前缀。
 
 ---

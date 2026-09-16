@@ -67,8 +67,8 @@ DOUDOU_API_URL=http://localhost:5678
 DOUDOU_API_KEY=<uuid>
 ```
 
-优先级：命令行 `--base` / `--key` > 环境变量 > 技能目录的 `.env`。
-只读这一个 `.env`，不会向上找项目根 —— 在哪个目录下跑都读同一份配置。
+优先级：命令行 `--base` / `--key` > 环境变量 > `.env`。
+查找逻辑：默认查找技能目录（`scripts/` 的上一级），如果没有，依次向上查找（最多向上找 3 级，支持 `.agents` 或工作区根目录的配置）。
 
 ```bash
 # 命令行直接传，不写 .env
@@ -85,7 +85,7 @@ python scripts/anydoc.py report.docx --key <uuid> -o report.md
 
 ### 服务地址
 
-默认 `http://localhost:5678`，一般不用改。换地址用 `--base` 或 `.env` 的 `DOUDOU_API_URL`。
+默认 `http://localhost:5678`（公网/线上地址可配置为 `https://n8n.undsky.com`，参见 `.env.example`），一般不用改。换地址用 `--base` 或 `.env` 的 `DOUDOU_API_URL`。
 
 ## 使用限制
 
@@ -100,5 +100,5 @@ python scripts/anydoc.py report.docx --key <uuid> -o report.md
 python scripts/test_anydoc.py -v
 ```
 
-24 项单元测试，覆盖用户标识规整（`Bearer` 前缀剥离）、`.env` 解析、format 白名单、
-URL 识别、目录扫描与输入展开、产物命名。不联网，本地直接跑。
+29 项单元测试，覆盖用户标识规整（`Bearer` 前缀剥离）、`.env` 解析与多级查找、format 白名单、
+URL 识别、目录扫描与输入展开、产物命名、本地文件校验与容错。不联网，本地直接跑。

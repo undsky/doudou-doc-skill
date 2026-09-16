@@ -18,6 +18,7 @@ import argparse
 import json
 import mimetypes
 import os
+import socket
 import sys
 import urllib.error
 import urllib.request
@@ -241,12 +242,16 @@ def call_api(base_url: str, source: str, fields: dict, key: str = None,
     except urllib.error.HTTPError as e:
         return e.code, e.read(), dict(e.headers or {})
     except urllib.error.URLError as e:
+        if isinstance(e.reason, (socket.timeout, TimeoutError)) or "timed out" in str(e.reason).lower():
+            die(f"请求等待超过 {timeout} 秒超时。\n"
+                "anydoc 本身很快（小文件约 51ms），超时通常是大文件上传慢或远程 URL 下不动。\n"
+                "可用 --timeout 加大等待时间。")
         die(f"连不上 API 端点 ({full_url})：{e.reason}\n"
             f"（当前 API 根地址来自 {url_origin}）\n"
             f"请检查 n8n 服务是否已启动，或使用 --base 指定地址，或在 .env 中配置 {ENV_URL_KEY}。")
-    except TimeoutError:
+    except (TimeoutError, socket.timeout):
         die(f"请求等待超过 {timeout} 秒超时。\n"
-            "anydoc 本身很快（小文件约 51ms），超时通常是大文件上传慢或远程 URL 下不动。"
+            "anydoc 本身很快（小文件约 51ms），超时通常是大文件上传慢或远程 URL 下不动。\n"
             "可用 --timeout 加大等待时间。")
 
 
@@ -309,6 +314,32 @@ def convert_one(source: str, args, base_url: str, key: str, url_origin: str,
     """转换单个文档，返回后端解析出的 dict（失败时带 ok=False）。"""
     precheck_format(source, args.format)
 
+    if not is_url(source):
+        p = Path(source)
+        if not p.is_file():
+            return {
+                "ok": False,
+                "stage": "validate",
+                "_source": source,
+                "error": f"找不到本地文件：{source}",
+            }
+        size = p.stat().st_size
+        if size == 0:
+            return {
+                "ok": False,
+                "stage": "validate",
+                "_source": source,
+                "error": f"文件是空的（0 字节）：{source}",
+            }
+        if size > MAX_UPLOAD_BYTES:
+            return {
+                "ok": False,
+                "stage": "validate",
+                "_source": source,
+                "error": f"文件 {size / 1048576:.1f}MB 超过 50MB 上限",
+                "hint": "超限的请求不会回错误码，只会挂着不响应。改用 URL 形态，或先拆页。",
+            }
+
     fields = {
         "format": args.format,
         "max_chars": args.max_chars,
@@ -338,7 +369,7 @@ def convert_one(source: str, args, base_url: str, key: str, url_origin: str,
             where = key_origin or "未配置"
             masked = (key[:4] + "***" + key[-4:]) if key and len(key) > 8 else (key or "空")
             data["_auth_note"] = (f"本次用户标识：{masked}（来源：{where}）\n"
-                                  f"改用别的标识：--key <uuid>，或改 {ENV_FILE} 里的 {ENV_KEY_KEY}")
+                                  f"改用别的标识：--key <uuid>，或改 {find_env_file()} 里的 {ENV_KEY_KEY}")
         return data
 
     return data

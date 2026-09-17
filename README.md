@@ -4,7 +4,14 @@
   <b>简体中文</b> | <a href="README_EN.md">English</a>
 </p>
 
-高效 Office、PDF 与电子书转 Markdown 工具。支持 **Word (`doc`/`docx`/`odt`/`rtf`)**、**PPT (`ppt`/`pptx`/`odp`)**、**表格 (`xlsx`/`ods`/`csv`)**、**`PDF`** 与 **`EPUB`**，支持**本地文件、目录批量及远程 URL** 的快速纯文本与表格提取。
+<p align="center">
+  高效 Office、PDF 与电子书转 Markdown 工具。<br>
+  支持 <b>Word (<code>doc</code>/<code>docx</code>/<code>odt</code>/<code>rtf</code>)</b>、<b>PPT (<code>ppt</code>/<code>pptx</code>/<code>odp</code>)</b>、<b>表格 (<code>xlsx</code>/<code>ods</code>/<code>csv</code>)</b>、<b><code>PDF</code></b> 与 <b><code>EPUB</code></b>，支持<b>本地文件、目录批量及远程 URL</b> 的快速纯文本与表格提取。
+</p>
+
+<p align="center">
+  <img src="./assets/cover.png" alt="doudou-doc-skill Banner" width="100%" />
+</p>
 
 ---
 

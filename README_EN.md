@@ -4,7 +4,14 @@
   <a href="README.md">简体中文</a> | <b>English</b>
 </p>
 
-Efficient tool for converting Office documents, PDFs, and eBooks to Markdown. Supports **Word (`doc`/`docx`/`odt`/`rtf`)**, **PPT (`ppt`/`pptx`/`odp`)**, **Spreadsheets (`xlsx`/`ods`/`csv`)**, **`PDF`**, and **`EPUB`**, featuring fast plain text and table extraction for **local files, directory batch processing, and remote URLs**.
+<p align="center">
+  Efficient tool for converting Office documents, PDFs, and eBooks to Markdown.<br>
+  Supports <b>Word (<code>doc</code>/<code>docx</code>/<code>odt</code>/<code>rtf</code>)</b>, <b>PPT (<code>ppt</code>/<code>pptx</code>/<code>odp</code>)</b>, <b>Spreadsheets (<code>xlsx</code>/<code>ods</code>/<code>csv</code>)</b>, <b><code>PDF</code></b>, and <b><code>EPUB</code></b>, featuring fast plain text and table extraction for <b>local files, directory batch processing, and remote URLs</b>.
+</p>
+
+<p align="center">
+  <img src="./assets/cover.png" alt="doudou-doc-skill Banner" width="100%" />
+</p>
 
 ---
 

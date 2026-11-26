@@ -18,9 +18,4 @@ Thumbs.db
 .idea/
 
 # Local documents / results
-resources/doc/*
-!resources/doc/.gitkeep
-resources/data/*
-!resources/data/.gitkeep
-test.docx
-test.png
+resources/

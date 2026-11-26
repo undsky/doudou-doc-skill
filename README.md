@@ -1,12 +1,12 @@
 <h1 align="center">doudou-doc-skill</h1>
 
 <p align="center">
-  <b>简体中文</b> | <a href="README_EN.md">English</a>
+  <b>English</b> | <a href="README_ZH.md">简体中文</a>
 </p>
 
 <p align="center">
-  高效 Office、PDF 与电子书转 Markdown 工具。<br>
-  支持 <b>Word (<code>doc</code>/<code>docx</code>/<code>odt</code>/<code>rtf</code>)</b>、<b>PPT (<code>ppt</code>/<code>pptx</code>/<code>odp</code>)</b>、<b>表格 (<code>xlsx</code>/<code>ods</code>/<code>csv</code>)</b>、<b><code>PDF</code></b> 与 <b><code>EPUB</code></b>，支持<b>本地文件、目录批量及远程 URL</b> 的快速纯文本与表格提取。
+  Document-to-Markdown and offline OCR skill powered by <a href="https://github.com/undsky/undsky-docker-anydoc">undsky-docker-anydoc</a> (@firecrawl/anydoc + PaddleOCR 3.7).<br>
+  Supports <b>Word (<code>doc</code>/<code>docx</code>/<code>odt</code>/<code>rtf</code>)</b>, <b>PPT (<code>ppt</code>/<code>pptx</code>/<code>odp</code>)</b>, <b>Spreadsheets (<code>xlsx</code>/<code>ods</code>/<code>csv</code>)</b>, <b><code>PDF</code></b>, <b><code>EPUB</code></b>, and <b>Images (<code>jpg</code>/<code>png</code>/<code>webp</code>/<code>tiff</code>, etc.)</b> with smart routing, automatic OCR fallback for scanned PDFs, and support for <b>local files, batch directories, remote URLs, and container <code>/data</code> paths</b>.
 </p>
 
 <p align="center">
@@ -15,26 +15,27 @@
 
 ---
 
-## 📑 目录导航
+## 📑 Table of Contents
 
-- [📖 技能使用指南](#-技能使用指南)
-  - [一、安装](#一安装)
-  - [二、使用](#二使用)
-- [⚙️ 接口配置](#️-接口配置)
-- [💬 交流与支持](#-交流与支持)
-- [📄 许可证](#-许可证)
-
----
-
-## 📖 技能使用指南
-
-本技能库作为 **AI Agent 的文档转 Markdown 提取助手**（原生支持 Antigravity、Claude Code、OpenCode 等平台）。
+- [📖 Skill User Guide](#-skill-user-guide)
+  - [1. Installation](#1-installation)
+  - [2. Start the Backend Service](#2-start-the-backend-service)
+  - [3. Usage](#3-usage)
+- [⚙️ API Configuration](#️-api-configuration)
+- [💬 Community & Support](#-community--support)
+- [📄 License](#-license)
 
 ---
 
-### 一、安装
+## 📖 Skill User Guide
 
-在任何目标工程根目录下，通过命令行一键安装：
+This skill library serves as an **AI Agent assistant for document-to-Markdown conversion and offline OCR** (natively supports Antigravity, Claude Code, OpenCode, and other platforms), with zero external Python dependencies, connecting directly to the standalone `undsky-docker-anydoc` HTTP API.
+
+---
+
+### 1. Installation
+
+Install in any target project root directory with one command:
 
 ```bash
 npx skills add undsky/doudou-doc-skill --yes
@@ -42,50 +43,74 @@ npx skills add undsky/doudou-doc-skill --yes
 
 ---
 
-### 二、使用
+### 2. Start the Backend Service
 
-```text
-帮我把这份产品需求文档转成 Markdown 格式：./resources/data/prd.docx
-```
+This skill connects to the standalone `undsky-docker-anydoc` Docker service (default `http://localhost:6091`, bundled with `@firecrawl/anydoc` and 52-language offline PaddleOCR 3.7 models — no n8n required).
 
-或者批量将目录中的所有合同与报表提取为 Markdown：
+Verify the service is ready with:
 
-```text
-将这个目录下的所有文档批量转换为 Markdown：./resources/data/contracts/
-```
-
-或者解析远程文档并提取正文：
-
-```text
-读取这个在线技术白皮书并提取 Markdown 纯文本：https://example.com/whitepaper.pdf
+```bash
+python3 scripts/anydoc.py --health
 ```
 
 ---
 
-## ⚙️ 接口配置
+### 3. Usage
 
-将 `.env.example` 重命名为 `.env` 放到技能或项目根目录下
+Simply instruct the AI in plain language to convert documents, process directories in batch, run OCR on images/scans, or parse remote URLs:
+
+```text
+Help me convert this Product Requirement Document to Markdown format: ./resources/data/prd.docx
+```
+
+Or batch convert all contracts, reports, and scanned PDFs in a directory into Markdown:
+
+```text
+Batch convert all documents and scans in this directory to Markdown: ./resources/data/contracts/
+```
+
+Or run fast offline OCR on an invoice or screenshot:
+
+```text
+Extract the text from this invoice image in fast mode: ./resources/data/invoice.png
+```
+
+Or parse a remote online document and extract the body text:
+
+```text
+Read this online technical whitepaper and extract Markdown text: https://example.com/whitepaper.pdf
+```
+
+---
+
+## ⚙️ API Configuration
+
+When running locally on the default port (`http://localhost:6091`) without authentication, **it works out of the box with zero configuration**.
+
+To connect to a remote server or pass an API key, copy `.env.example` to `.env` in the skill directory or project root:
 
 ```ini
-# https://ai.undsky.com/ai/agent 登录后点击头像 -> 个人信息获取
-DOUDOU_API_KEY=你的UUID
-DOUDOU_API_URL=https://n8n.undsky.com
+# undsky-docker-anydoc service URL (default: http://localhost:6091)
+ANYDOC_API_URL=http://localhost:6091
+
+# Optional API key (only required when API_KEY is set on the server)
+ANYDOC_API_KEY=
 ```
 
 ---
 
-## 💬 交流与支持
+## 💬 Community & Support
 
-|                    公众号                    |              QQ群（1095058701）               |
+|               Official Account               |             QQ Group (1095058701)             |
 | :------------------------------------------: | :-------------------------------------------: |
-| ![公众号](https://cdn.undsky.com/img/gh.jpg) | ![QQ群](https://cdn.undsky.com/img/qqqun.jpg) |
+| ![Official Account](https://cdn.undsky.com/img/gh.jpg) | ![QQ Group](https://cdn.undsky.com/img/qqqun.jpg) |
 
 ---
 
-## 📄 许可证
+## 📄 License
 
-本项目采用 [CC BY-NC 4.0](LICENSE) 许可证。
+This project is licensed under the [CC BY-NC 4.0](LICENSE) License.
 
-- 个人使用、学习、研究与非商业项目可以直接使用。
-- 公开发布衍生作品时，请注明来源。
-- 商业用途需要单独授权，请联系作者。
+- Free for personal use, learning, research, and non-commercial projects.
+- When publishing derivative works publicly, please attribute the source.
+- Commercial use requires separate authorization; please contact the author.
